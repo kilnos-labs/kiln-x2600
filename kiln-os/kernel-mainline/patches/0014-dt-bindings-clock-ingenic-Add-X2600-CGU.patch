@@ -1,18 +1,18 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hunter Laux <hunterlaux@gmail.com>
 Date: Sun, 8 Nov 2026 11:24:32 -0700
-Subject: [PATCH 11/33] dt-bindings: clock: ingenic: Add X2600 CGU
+Subject: [PATCH 14/45] dt-bindings: clock: ingenic: Add X2600 CGU
 
 Document the clock generation unit of the Ingenic X2600 and add the
 clock numbers its consumers use.
 ---
  .../bindings/clock/ingenic,cgu.yaml           |  2 +
- include/dt-bindings/clock/ingenic,x2600-cgu.h | 84 +++++++++++++++++++
- 2 files changed, 86 insertions(+)
+ include/dt-bindings/clock/ingenic,x2600-cgu.h | 87 +++++++++++++++++++
+ 2 files changed, 89 insertions(+)
  create mode 100644 include/dt-bindings/clock/ingenic,x2600-cgu.h
 
 diff --git a/Documentation/devicetree/bindings/clock/ingenic,cgu.yaml b/Documentation/devicetree/bindings/clock/ingenic,cgu.yaml
-index 509df06b9..626ff0f66 100644
+index 4a332733e..8ea4a99d7 100644
 --- a/Documentation/devicetree/bindings/clock/ingenic,cgu.yaml
 +++ b/Documentation/devicetree/bindings/clock/ingenic,cgu.yaml
 @@ -29,6 +29,7 @@ select:
@@ -33,10 +33,10 @@ index 509df06b9..626ff0f66 100644
  
 diff --git a/include/dt-bindings/clock/ingenic,x2600-cgu.h b/include/dt-bindings/clock/ingenic,x2600-cgu.h
 new file mode 100644
-index 000000000..64d641518
+index 000000000..f12df869b
 --- /dev/null
 +++ b/include/dt-bindings/clock/ingenic,x2600-cgu.h
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,87 @@
 +/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
 +/*
 + * This header provides clock numbers for the ingenic,x2600-cgu DT binding.
@@ -119,5 +119,8 @@ index 000000000..64d641518
 +#define X2600_CLK_AES			65
 +#define X2600_CLK_PDMA1			66
 +#define X2600_CLK_PDMA			67
++#define X2600_CLK_USBPHY_REF		68
++#define X2600_CLK_OTGPHY		69
++#define X2600_CLK_USBPHY		70
 +
 +#endif /* __DT_BINDINGS_CLOCK_INGENIC_X2600_CGU_H__ */

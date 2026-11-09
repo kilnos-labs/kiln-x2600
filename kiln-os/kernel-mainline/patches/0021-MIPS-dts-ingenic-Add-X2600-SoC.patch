@@ -1,28 +1,30 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hunter Laux <hunterlaux@gmail.com>
 Date: Sun, 8 Nov 2026 11:37:01 -0700
-Subject: [PATCH 17/33] MIPS: dts: ingenic: Add X2600 SoC
+Subject: [PATCH 21/45] MIPS: dts: ingenic: Add X2600 SoC
 
 Describe the parts of the Ingenic X2600 that mainline supports: the two
 XBurst2 cores, the CPU interrupt controller with the per-core JZ4780
 style interrupt controller, the CGU, the OST, the GPIO and pin
-controller and the eight UARTs.
+controller, the DMA controller and the eight UARTs with their DMA
+request lines.
 
-The UARTs have no DMA properties yet: the X2600 PDMA is not supported,
-and 8250_ingenic does not use DMA.
+DMA channels 0 and 1 are left to the DMA controller's own MCU, as
+Ingenic's SDK keeps them.
 ---
- arch/mips/boot/dts/ingenic/x2600.dtsi | 270 ++++++++++++++++++++++++++
- 1 file changed, 270 insertions(+)
+ arch/mips/boot/dts/ingenic/x2600.dtsi | 318 ++++++++++++++++++++++++++
+ 1 file changed, 318 insertions(+)
  create mode 100644 arch/mips/boot/dts/ingenic/x2600.dtsi
 
 diff --git a/arch/mips/boot/dts/ingenic/x2600.dtsi b/arch/mips/boot/dts/ingenic/x2600.dtsi
 new file mode 100644
-index 000000000..b633d3e81
+index 000000000..dededc83b
 --- /dev/null
 +++ b/arch/mips/boot/dts/ingenic/x2600.dtsi
-@@ -0,0 +1,270 @@
+@@ -0,0 +1,318 @@
 +// SPDX-License-Identifier: GPL-2.0
 +#include <dt-bindings/clock/ingenic,x2600-cgu.h>
++#include <dt-bindings/dma/ingenic,x2600-dma.h>
 +
 +/ {
 +	#address-cells = <1>;
@@ -187,6 +189,21 @@ index 000000000..b633d3e81
 +		};
 +	};
 +
++	pdma: dma-controller@13420000 {
++		compatible = "ingenic,x2600-dma", "ingenic,x1830-dma";
++		reg = <0x13420000 0x400>, <0x13421000 0x40>;
++
++		#dma-cells = <2>;
++
++		interrupt-parent = <&intc>;
++		interrupts = <3>;
++
++		clocks = <&cgu X2600_CLK_PDMA>;
++
++		/* Channels 0 and 1 can be run by the PDMA's own MCU */
++		ingenic,reserved-channels = <0x3>;
++	};
++
 +	uart0: serial@10030000 {
 +		compatible = "ingenic,x2600-uart", "ingenic,x1000-uart";
 +		reg = <0x10030000 0x100>;
@@ -196,6 +213,10 @@ index 000000000..b633d3e81
 +
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART0>;
 +		clock-names = "baud", "module";
++
++		dmas = <&pdma X2600_DMA_UART0_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART0_TX 0xffffffff>;
++		dma-names = "rx", "tx";
 +
 +		status = "disabled";
 +	};
@@ -210,6 +231,10 @@ index 000000000..b633d3e81
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART1>;
 +		clock-names = "baud", "module";
 +
++		dmas = <&pdma X2600_DMA_UART1_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART1_TX 0xffffffff>;
++		dma-names = "rx", "tx";
++
 +		status = "disabled";
 +	};
 +
@@ -222,6 +247,10 @@ index 000000000..b633d3e81
 +
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART2>;
 +		clock-names = "baud", "module";
++
++		dmas = <&pdma X2600_DMA_UART2_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART2_TX 0xffffffff>;
++		dma-names = "rx", "tx";
 +
 +		status = "disabled";
 +	};
@@ -236,6 +265,10 @@ index 000000000..b633d3e81
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART3>;
 +		clock-names = "baud", "module";
 +
++		dmas = <&pdma X2600_DMA_UART3_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART3_TX 0xffffffff>;
++		dma-names = "rx", "tx";
++
 +		status = "disabled";
 +	};
 +
@@ -248,6 +281,10 @@ index 000000000..b633d3e81
 +
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART4>;
 +		clock-names = "baud", "module";
++
++		dmas = <&pdma X2600_DMA_UART4_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART4_TX 0xffffffff>;
++		dma-names = "rx", "tx";
 +
 +		status = "disabled";
 +	};
@@ -262,6 +299,10 @@ index 000000000..b633d3e81
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART5>;
 +		clock-names = "baud", "module";
 +
++		dmas = <&pdma X2600_DMA_UART5_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART5_TX 0xffffffff>;
++		dma-names = "rx", "tx";
++
 +		status = "disabled";
 +	};
 +
@@ -275,6 +316,10 @@ index 000000000..b633d3e81
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART6>;
 +		clock-names = "baud", "module";
 +
++		dmas = <&pdma X2600_DMA_UART6_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART6_TX 0xffffffff>;
++		dma-names = "rx", "tx";
++
 +		status = "disabled";
 +	};
 +
@@ -287,6 +332,10 @@ index 000000000..b633d3e81
 +
 +		clocks = <&exclk>, <&cgu X2600_CLK_UART7>;
 +		clock-names = "baud", "module";
++
++		dmas = <&pdma X2600_DMA_UART7_RX 0xffffffff>,
++		       <&pdma X2600_DMA_UART7_TX 0xffffffff>;
++		dma-names = "rx", "tx";
 +
 +		status = "disabled";
 +	};

@@ -30,7 +30,7 @@
 #   --unsupported-board  expert override, SSH only: go on although this
 #                  board's fingerprint is not on the allowlist (asks for a
 #                  typed confirmation on a terminal; never from the touch
-#                  screen). Please post the fingerprint in djvalic/kiln-os#68.
+#                  screen). Please post the fingerprint in kilnos-labs/kiln-os#68.
 #                  It also covers an X2600E (256 MiB; Kiln's SPL sets
 #                  it up, but has not run from eMMC on one yet). A chip
 #                  it can't tell (bl_variant unknown) is refused anyway
@@ -184,7 +184,7 @@ LOG=$BL_DATA/log
 STOCK=$AD5X_DATA/ad5x/stock
 MARK=kiln-stock-backup
 PHRASE="I accept the risk of an unsupported board"
-ISSUE="https://github.com/djvalic/kiln-os/issues/68"
+ISSUE="https://github.com/kilnos-labs/kiln-os/issues/68"
 
 mode=check override= stop_after= dry= only_upgrade=
 while [ $# -gt 0 ]; do
@@ -712,7 +712,7 @@ fi
 # the board
 BOARD_OK=
 if [ -n "$BOOT" ]; then
-	say "board fingerprint (djvalic/kiln-os#68)$([ "$LOADER" != flashforge ] && echo ", of the saved stock first MiB"):"
+	say "board fingerprint (kilnos-labs/kiln-os#68)$([ "$LOADER" != flashforge ] && echo ", of the saved stock first MiB"):"
 	fingerprint "$BOOT" "" | sed 's/^/    /' | while IFS= read -r l; do say "$l"; done
 	bl_fingerprint "$BOOT" >/dev/null
 	if bl_allowed "$BL_FP_SPL" "$BL_FP_DDR"; then

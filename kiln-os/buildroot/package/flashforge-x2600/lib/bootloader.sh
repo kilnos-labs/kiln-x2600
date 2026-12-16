@@ -24,7 +24,7 @@
 # Write order (README.md, "Write order"): the SPL's header sector (34)
 # zeroed first, then sectors 35-81, then the length at 0x4, then sector 34
 # last: the boot ROM checks only that header, and without one it goes to
-# USB boot mode by itself (djvalic/kiln-os#68), so no moment leaves a
+# USB boot mode by itself (kilnos-labs/kiln-os#68), so no moment leaves a
 # header in front of an SPL body cut short. U-Boot proper:
 # its body first, its header sector last, so until the very end 0xA400
 # holds no uImage magic and Kiln's SPL boots the flagged slot; taking it
@@ -54,7 +54,7 @@ BL_DATA=${AD5X_DATA:-/data}/ad5x/bootloader	# the install record (state) and its
 BL_STATE=$BL_DATA/state
 BL_FILES=${AD5X_BOOTLOADER_FILES:-/usr/share/ad5x/bootloader}	# spl-mmc.img, u-boot-emmc.img, SHA256SUMS
 
-# The boards Kiln's SPL and U-Boot are known to fit (djvalic/kiln-os#68):
+# The boards Kiln's SPL and U-Boot are known to fit (kilnos-labs/kiln-os#68):
 # one line each, "SPL DDR note", SPL and DDR being the first 16 hex digits
 # of the sha256 of the stock SPL range (sectors 34-81, bytes 0x4480-0x4483
 # read as zeros: bl_fp_spl) and of the stock SPL's DDR3 table (188 bytes

@@ -15,7 +15,13 @@
 # complete start (S99ad5x-booted's start-up marker and the flag on this
 # slot, lib/slot.sh start_done). The installer refuses a new install on
 # stock after "flag-set" (the new system didn't come up), not after "done".
-# AD5X_LIB overrides /usr/lib/ad5x (tools/test_kernel_fallback.sh).
+# One slot A writer at a time (slot_a_lock, shared with
+# S99ad5x-update-recovery): a second run waits for the first's write and
+# checks again after it. /run/ad5x/install-recovery.checked: this boot's
+# run got past the start-up check (S99ad5x-booted confirm then doesn't
+# start it again).
+# AD5X_LIB overrides /usr/lib/ad5x, AD5X_SLOT_A_LOCK /run/ad5x/slot-a.lock
+# (tools/test_kernel_fallback.sh).
 
 # Files this creates are readable by klipper and www-data, whoever started
 # it (a root SSH session may run with umask 077; issue #31)
@@ -27,6 +33,30 @@ umask 022
 ad5x_only S99ad5x-install-recovery "$1" || exit 0
 . ${AD5X_LIB:-/usr/lib/ad5x}/slot.sh
 I=/data/ad5x/install
+
+# The slot A writers (S99ad5x-install-recovery, S99ad5x-update-recovery)
+# one at a time: fd 9 on SLOT_A_LOCK, taken before slot A is checked and
+# held to the end of the write (the background writer inherits it). When
+# another run holds it, this one starts again in the background, waits
+# for it and only then checks slot A: after that write nothing is left to
+# do. Without flock: no lock (as before).
+SLOT_A_LOCK=${AD5X_SLOT_A_LOCK:-/run/ad5x/slot-a.lock}
+slot_a_lock() {	# NAME LOG
+	command -v flock >/dev/null 2>&1 || return 0
+	mkdir -p "${SLOT_A_LOCK%/*}" 2>/dev/null
+	exec 9> "$SLOT_A_LOCK" || return 0
+	if [ -n "${AD5X_SLOT_A_WAITED:-}" ]; then
+		flock 9
+		echo "=== $(date) $1: the other slot A writer is done, checking again"
+		return 0
+	fi
+	flock -n 9 && return 0
+	echo "$1: another slot A writer is running: checking again once it is done (in the background, $2)"
+	mkdir -p "${2%/*}"
+	AD5X_SLOT_A_WAITED=1 sh "$0" start >> "$2" 2>&1 9>&- &
+	exit 0
+}
+
 case "$1" in
 start)
 	if [ "$SLOT" = B ] && [ ! -f $I/recovery.squashfs ] &&
@@ -37,6 +67,13 @@ start)
 	fi
 	[ "$SLOT" = B ] && [ -f $I/recovery.squashfs ] && [ -f $I/recovery.sha256 ] || exit 0
 	[ "$(read_flag)" = ota:kernel2 ] || { echo "install-recovery: start-up not complete, later"; exit 0; }
+	mkdir -p /run/ad5x && : > /run/ad5x/install-recovery.checked
+	slot_a_lock install-recovery $I/install.log
+	# written meanwhile by the run this one waited for
+	[ -f $I/recovery.squashfs ] && [ -f $I/recovery.sha256 ] || {
+		[ -n "${AD5X_SLOT_A_WAITED:-}" ] && echo "install-recovery: nothing left to write"
+		exit 0
+	}
 	n=$(cat $I/recovery.tries 2>/dev/null || echo 0)
 	if [ "$n" -ge 3 ]; then
 		echo "install-recovery: gave up after 3 tries, see $I/install.log"

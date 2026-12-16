@@ -188,6 +188,27 @@ uboot_drop() {
 	echo "$udk taken out (read back)"
 }
 
+# uboot_short 66|73: the kernel's short name, as U-Boot writes it
+# (bootlogic.c's short_name)
+uboot_short() {
+	case "$1" in 73) echo 7.3 ;; 66) echo 6.6 ;; *) echo none ;; esac
+}
+
+# uboot_userspace_failed DIR FAILEDMEM: the start U-Boot's failed-mem
+# ("6.6 RELEASE did not finish starting with extended memory") names is
+# one S99ad5x-booted recorded as failed in userspace: a line of
+# DIR/userspace-failed whose U-Boot state (field 1) is that kernel and
+# release in extended memory. Prints that line's check and why; 1 when
+# none matches (a power cycle, a hang: the memory is blamed, as before).
+uboot_userspace_failed() {
+	[ -f "$1/userspace-failed" ] || return 1
+	uuf=$1
+	# shellcheck disable=SC2086 # the words of failed-mem
+	set -- $2
+	[ $# -ge 2 ] || return 1
+	awk -F'|' -v k="$1 $2 ext " 'index($1 " ", k) == 1 { w = $3 ": " $4 } END { if (w == "") exit 1; print w }' "$uuf/userspace-failed"
+}
+
 # uboot_mem_mirror DIR [WHEN]: U-Boot's failed-mem record (a start in
 # extended memory it found unconfirmed) copied into DIR/extended-memory-
 # failed ("REASON, WHEN"; WHEN default "date unknown") when that file isn't
@@ -195,11 +216,24 @@ uboot_drop() {
 # U-Boot drops failed-mem itself once a later start is confirmed, so the
 # copy is made in the start that follows the failure (S00ad5x-kernel, else
 # S99ad5x-booted); "ad5x-memory extended on" takes both out.
+# A start S99ad5x-booted recorded as failed in userspace
+# (DIR/userspace-failed, uboot_userspace_failed) is not copied: the memory
+# isn't blamed for it (said, and kept in DIR/../health/log once).
 uboot_mem_mirror() {
 	umr=$(uboot_text $UBOOT_RECORDS "$UBOOT_RECORDS_MAGIC") || return 0
 	umv=$(uboot_val "$umr" failed-mem)
 	case "$umv" in ''|-) return 0 ;; esac
 	[ -f "$1/extended-memory-failed" ] && return 0
+	if umu=$(uboot_userspace_failed "$1" "$umv"); then
+		echo "Kiln's U-Boot: a start in extended memory failed ($umv), but in userspace ($umu): the memory not blamed, extended memory stays on"
+		uml="memory not blamed: U-Boot's failed-mem ($umv) is a start that failed in userspace ($umu)"
+		if ! grep -qF -- "$uml" "$1/../health/log" 2>/dev/null; then
+			mkdir -p "$1/../health"
+			echo "${2:-date unknown}: $uml" >> "$1/../health/log"
+			sync
+		fi
+		return 0
+	fi
 	echo "$umv, ${2:-date unknown}" > "$1/extended-memory-failed" && sync
 	echo "Kiln's U-Boot: a start in extended memory failed ($umv): standard memory until ad5x-memory extended on"
 }

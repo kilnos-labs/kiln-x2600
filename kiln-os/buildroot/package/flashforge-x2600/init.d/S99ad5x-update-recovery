@@ -27,22 +27,51 @@
 # the boot loader on the disk with the one slot A carries); after slot A's
 # write when one is due, so it reads the recovery OS slot A holds now. Its
 # line in /data/ad5x/bootloader-notice/last.
-# AD5X_LIB overrides /usr/lib/ad5x, AD5X_RECOVERY_IMG /usr/share/ad5x/recovery
-# (tools/test_kernel_fallback.sh).
+# One slot A writer at a time (slot_a_lock below, shared with
+# S99ad5x-install-recovery): a second run, from "S99ad5x-booted confirm"
+# or by hand, waits for the first's write and checks slot A again after
+# it. /run/ad5x/update-recovery.checked: this boot's run got past the
+# start-up check (S99ad5x-booted confirm then doesn't start it again).
+# AD5X_LIB overrides /usr/lib/ad5x, AD5X_RECOVERY_IMG /usr/share/ad5x/recovery,
+# AD5X_SLOT_A_LOCK /run/ad5x/slot-a.lock (tools/test_kernel_fallback.sh).
 
 # Files this creates are readable by klipper and www-data, whoever started
 # it (a root SSH session may run with umask 077; issue #31)
 umask 022
 
 LIB=${AD5X_LIB:-/usr/lib/ad5x}
-# The AD5X's only: writes slot A and kernel2. On another printer nothing
-# at all (lib/printer.sh, docs/creator5/start-scripts.md).
-. $LIB/printer.sh
-ad5x_only S99ad5x-update-recovery "$1" || exit 0
+# Writes slot A (and kernel2 under Kiln's SPL), on every Flashforge X2600
+# printer (an installed Creator 5: its own recovery OS,
+# docs/creator5/recovery-os.md; Flashforge's SPL there, so slot A gets
+# slot B's stock 5.10 and kernel2 nothing).
 . $LIB/slot.sh
+. $LIB/device.sh
 [ -f $LIB/uboot.sh ] && . $LIB/uboot.sh
 R=${AD5X_RECOVERY_IMG:-/usr/share/ad5x/recovery}
 D=/data/ad5x/recovery
+
+# The slot A writers (S99ad5x-install-recovery, S99ad5x-update-recovery)
+# one at a time: fd 9 on SLOT_A_LOCK, taken before slot A is checked and
+# held to the end of the write (the background writer inherits it). When
+# another run holds it, this one starts again in the background, waits
+# for it and only then checks slot A: after that write nothing is left to
+# do. Without flock: no lock (as before).
+SLOT_A_LOCK=${AD5X_SLOT_A_LOCK:-/run/ad5x/slot-a.lock}
+slot_a_lock() {	# NAME LOG
+	command -v flock >/dev/null 2>&1 || return 0
+	mkdir -p "${SLOT_A_LOCK%/*}" 2>/dev/null
+	exec 9> "$SLOT_A_LOCK" || return 0
+	if [ -n "${AD5X_SLOT_A_WAITED:-}" ]; then
+		flock 9
+		echo "=== $(date) $1: the other slot A writer is done, checking again"
+		return 0
+	fi
+	flock -n 9 && return 0
+	echo "$1: another slot A writer is running: checking again once it is done (in the background, $2)"
+	mkdir -p "${2%/*}"
+	AD5X_SLOT_A_WAITED=1 sh "$0" start >> "$2" 2>&1 9>&- &
+	exit 0
+}
 
 # tries KEY FILE: the count for KEY so far (0 for another key)
 tries() {
@@ -119,8 +148,11 @@ kernel2_due() {
 	return 0
 }
 
-# the boot loader notice for the touch screen (above)
+# the boot loader notice for the touch screen (above): only where Kiln's
+# own boot loader exists for this printer (its description's
+# os.own_bootloader: the AD5X)
 bl_notice() {
+	kiln_feature os.own_bootloader || return 0
 	command -v ad5x-bootloader-notice >/dev/null 2>&1 || return 0
 	mkdir -p /data/ad5x/bootloader-notice &&
 		ad5x-bootloader-notice --start > /data/ad5x/bootloader-notice/last 2>&1
@@ -133,10 +165,19 @@ start)
 	# A first install still writing its recovery OS (S99ad5x-install-recovery)
 	[ -f /data/ad5x/install/recovery.squashfs ] && exit 0
 	[ "$(read_flag)" = ota:kernel2 ] || { echo "update-recovery: start-up not complete, later"; exit 0; }
+	# this boot's run after start-up was complete (S99ad5x-booted confirm
+	# doesn't start it again)
+	mkdir -p /run/ad5x && : > /run/ad5x/update-recovery.checked
+	slot_a_lock update-recovery $D/update.log
 	doa= dok2=
 	slot_a_due && doa=1
 	kernel2_due && dok2=1
-	[ -n "$doa$dok2" ] || { bl_notice & exit 0; }
+	if [ -z "$doa$dok2" ]; then
+		[ -n "${AD5X_SLOT_A_WAITED:-}" ] &&
+			echo "update-recovery: slot A holds recovery OS ${want:-?} already: nothing to write"
+		bl_notice 9>&- &
+		exit 0
+	fi
 	(
 		if [ -n "$doa" ]; then
 			echo "=== $(date) recovery OS ${have:-(no ID)} -> $want${kwhy:+ (slot A: $kwhy)} (try $atry)"

@@ -74,7 +74,7 @@ rc_crc32() {
 # SPL at 0x4400 (LBA 34): its header (EFI PART) at LBA 1 with the right
 # header CRC, 1-128 entries of 128 bytes from the LBA the header names
 # (LBA 2 on most boards; 32 on some, with a copy at LBA 2: a board
-# restored over USB, djvalic/kiln-os#68) whose CRC is the one the header
+# restored over USB, kilnos-labs/kiln-os#68) whose CRC is the one the header
 # has, the array ending at LBA 34 at the latest, the first usable LBA 34
 # or more. Sets RCG_LBA (the entries' LBA), RCG_N (their count), RCG_END
 # (the byte the array ends at), RCG_FIRST (the first usable LBA). Says
@@ -220,7 +220,10 @@ rc_uboot() {
 # would send every start back here: U-Boot has no other kernel for the
 # main OS, and the release string is the same in every build. Prints one
 # line (nothing without ad5x.uboot=1); 1 when the sectors don't read back
-# as zeros.
+# as zeros. A failed-mem the main OS recorded as a failure in userspace
+# (kernel/userspace-failed, S99ad5x-booted) is not kept: the memory isn't
+# blamed; that record goes with the sectors. The fallback's history line
+# names the main OS's last failed check.
 rc_uboot_fresh() {
 	rc_uboot || return 0
 	rcu_o=$(rc_part ota) || { echo "U-Boot's state NOT cleared: no ota partition"; return 1; }
@@ -228,15 +231,33 @@ rc_uboot_fresh() {
 	rcu_r=$(dd if="$rcu_o" bs=512 skip=1153 count=1 2>/dev/null | tr '\000' '\n' |
 		sed -n 's/^reason //p' | head -n 1)
 	if [ -d "$rcu_k" ]; then
+		# the main OS's last failed check (its S99ad5x-booted,
+		# userspace-failed: "UBOOT|PENDING|KIND|WHY|WHEN")
+		rcu_c=$(tail -n 1 "$rcu_k/userspace-failed" 2>/dev/null | cut -d'|' -f3,4 | sed 's/|/ check: /')
+		[ -n "$rcu_c" ] && rcu_c=" (the main OS's $rcu_c)"
 		[ -n "$rcu_r" ] && [ "$rcu_r" != - ] &&
-			echo "recovery OS: U-Boot's last fallback was: $rcu_r; records cleared ($1)" >> "$rcu_k/history"
+			echo "recovery OS: U-Boot's last fallback was: $rcu_r$rcu_c; records cleared ($1)" >> "$rcu_k/history"
 		# a failed start in extended memory: keep it in /data before
-		# the records go, so the next main OS start stays standard
+		# the records go, so the next main OS start stays standard;
+		# not when the main OS recorded that start as failed in
+		# userspace (U-Boot's state of it: "6.6 RELEASE ext TRIES"
+		# matching failed-mem's "6.6 RELEASE did not finish ...")
 		rcu_m=$(dd if="$rcu_o" bs=512 skip=1153 count=1 2>/dev/null | tr '\000' '\n' |
 			sed -n 's/^failed-mem //p' | head -n 1)
+		rcu_u=
+		[ -f "$rcu_k/userspace-failed" ] &&
+			rcu_u=$(echo "$rcu_m" | awk -F'|' -v f="$rcu_k/userspace-failed" '
+				NR == 1 { split($0, a, " "); k = a[1] " " a[2] " ext " }
+				END { if (k == "  ext ") exit 1
+				      while ((getline l < f) > 0) { split(l, x, "|"); if (index(x[1] " ", k) == 1) w = x[3] ": " x[4] }
+				      if (w == "") exit 1; print w }')
 		if [ -n "$rcu_m" ] && [ "$rcu_m" != - ] && [ ! -f "$rcu_k/extended-memory-failed" ]; then
-			echo "$rcu_m, $(date '+%Y-%m-%d %H:%M' 2>/dev/null)" > "$rcu_k/extended-memory-failed"
-			echo "recovery OS: U-Boot's failed-mem ($rcu_m) kept in extended-memory-failed ($1)" >> "$rcu_k/history"
+			if [ -n "$rcu_u" ]; then
+				echo "recovery OS: U-Boot's failed-mem ($rcu_m) not kept: that start failed in userspace ($rcu_u), the memory not blamed ($1)" >> "$rcu_k/history"
+			else
+				echo "$rcu_m, $(date '+%Y-%m-%d %H:%M' 2>/dev/null)" > "$rcu_k/extended-memory-failed"
+				echo "recovery OS: U-Boot's failed-mem ($rcu_m) kept in extended-memory-failed ($1)" >> "$rcu_k/history"
+			fi
 		fi
 		for rcu_f in failed failed-mainline; do
 			[ -f "$rcu_k/$rcu_f" ] || continue
@@ -255,6 +276,8 @@ rc_uboot_fresh() {
 		echo "U-Boot's state and records NOT cleared ($rcu_bad): the main OS may fall back here again"
 		return 1
 	fi
+	# a fresh start: the main OS's failure record is done with
+	rm -f "$AD5X_DATA/ad5x/kernel/userspace-failed"
 	echo "U-Boot's state and records cleared ($1): the main OS starts fresh"
 }
 

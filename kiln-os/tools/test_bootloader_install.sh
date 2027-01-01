@@ -736,7 +736,7 @@ check "00190 X2600H: the chip ok, ready as before" "[ $rc = 2 ] && echo \"\$out\
 fresh; echo "$HS_CMD" | sed 's/ ad5x.uboot=1//' > "$R/cmdline"; printf 'MemTotal:         240500 kB\n' > "$R/meminfo"; run --check
 check "X2600H in standard memory (ad5x.ram=512, no bank): the chip ok, ready" "[ $rc = 2 ] && echo \"\$out\" | grep -q '^  ok    chip: X2600H (512 MiB: ad5x.ram=512 from the boot loader; MemTotal 240500 kB' && echo \"\$out\" | grep -qx 'board: known'"
 fresh; x2600e; run --yes
-check "X2600E with a board on the allowlist, no override: refused, names the override" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'FAIL  chip: X2600E-class (256 MiB: MemTotal 226304 kB, no RAM bank at 0x30000000): Kiln.s SPL has not run from eMMC on an X2600E yet; only with --unsupported-board'"
+check "X2600E with a board on the allowlist, no override: refused, names the override" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'FAIL  chip: X2600E-class (256 MiB: MemTotal 226304 kB, no RAM bank at 0x30000000): Kiln.s SPL has run from eMMC on one X2600E only so far; only with --unsupported-board'"
 nothing_written "X2600E, known board, no override"
 fresh; x2600e; AD5X_TEST_TTY=1 runin "I accept the risk of an unsupported board" --check --unsupported-board
 check "X2600E, --unsupported-board --check: the chip a note, ready" "[ $rc = 2 ] && echo \"\$out\" | grep -q 'chip: X2600E-class.*going on only because of --unsupported-board' && ! echo \"\$out\" | grep -q 'FAIL  chip'"

@@ -131,7 +131,7 @@ only eMMC.
 - The rescue stick: each release has
   `kiln-os-VERSION-flashforge-ad5x-rescue.zip`, a computer's tools to check, back up and repair the eMMC when nothing
   starts, with the files that start Kiln's U-Boot over USB
-  ([emmc-repair.md](ad5x/emmc-repair.md)). Download it and keep it with the
+  ([emmc-repair.md](https://github.com/kilnos-labs/meta-ad5x/blob/main/docs/ad5x/emmc-repair.md)). Download it and keep it with the
   stick above.
 
 ## Install from the recovery screen

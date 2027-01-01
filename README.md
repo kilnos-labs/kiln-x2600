@@ -9,6 +9,8 @@
 - `meta-kiln-x2600/`: the processor: compiler settings, kernels, boot loader, chainload.
 - `meta-flashforge-x2600/`: what Flashforge's X2600 printers share: start-up, users, the recovery OS.
 - `kiln-os/`: their own Kiln OS files (boot loader, kernel patches, board files, bench tools), at the paths they have in kiln-os: `kiln-os/u-boot/` is `u-boot/` there. For example `kiln-os/kernel-ingenic66/patches/shared/`, `kiln-os/kernel-mainline/patches/shared/`, `kiln-os/buildroot/board/flashforge-x2600/`, `kiln-os/buildroot/platform/x2600/`, `kiln-os/tools/bench/`.
+- `docs/own-boot-loader.md`: the page on Kiln's own boot loader.
+- `CHANGELOG.md`: what people using the printer will notice. Its new lines go into the release notes.
 - `scripts/x2600-check.sh`: checks a smoke-test build of the processor layer.
 - `kas/`: the kas files from the time the layers were folders of kiln-yocto. The one a build uses is `kas/x2600.yml` in [kiln-yocto](https://github.com/kilnos-labs/kiln-yocto).
 

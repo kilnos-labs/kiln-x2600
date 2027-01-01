@@ -13,3 +13,4 @@ test_ff_decrypt.sh             -
 test_recovery_memrecord.sh     -
 test_return_stock.sh           -
 test_stock_ifs.sh              -
+test_install_recovery.py    ad5x creator5

@@ -1,0 +1,15 @@
+# The tests in this repository, by printer: one line per test, as in
+# kiln-os's tools/tests.list (what the columns mean is at its top).
+test_unit_cfg.py            all
+test_return_stock.py        ad5x creator5
+test_kernel66_dts.sh        all
+test_ad5x_memory_cli.sh        -
+test_bench_spl_flash.sh        -
+test_bench_uboot_chainload.sh  -
+test_bench_uboot_flash.sh      -
+test_bootloader_install.sh     -
+test_bootloader_notice.sh      -
+test_ff_decrypt.sh             -
+test_recovery_memrecord.sh     -
+test_return_stock.sh           -
+test_stock_ifs.sh              -

@@ -48,12 +48,11 @@ ERROR_QA:remove = "patch-status"
 WARN_QA:append = " patch-status"
 
 # The SPL's banner and the uImage header carry the build time: the boot
-# loader content's date from Kiln's u-boot/epoch.sh (the last commit to the
-# patches, build.sh, the tools it runs and the Containerfile, never before
-# v1.3.0-rc6's 1797426040), as Buildroot's ad5x-bootloader.mk and a laptop
-# build.sh take it. Kiln's tools/test_bootloader_epoch.py checks this
-# function against the .mk. Empty if the script can't run: build.sh then
-# runs it itself (its copy has no git: the floor).
+# loader content's date, kiln-os/u-boot/boot-date, from u-boot/epoch.sh as
+# Buildroot's ad5x-bootloader.mk and a laptop build.sh take it. Kiln's
+# tools/test_bootloader_epoch.py checks this function against the .mk.
+# Empty if the script can't run: build.sh then runs it itself, and fails if
+# that can't either.
 def ad5x_uboot_epoch(d):
     import os, subprocess
     try:

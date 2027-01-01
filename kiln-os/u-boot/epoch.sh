@@ -5,33 +5,18 @@
 # package/ad5x-bootloader and kiln-yocto's ad5x-bootloader recipe all take
 # it from here, so every build of the same boot loader has the same date.
 #
-# It follows the boot loader's content only: the last commit to a file that
-# goes into the binaries (the patches, build.sh, the tools build.sh runs,
-# the build container), not README or USB-BOOT.md edits. A commit to those
-# files that leaves the binaries as they were (a comment, a new way to call
-# this script) can say so with a line "Boot-loader: unchanged" in its
-# message; it is skipped. So is a change to the rescue pair only
-# (CONFIG_AD5X_USB_RESCUE: spl-usb2.bin and u-boot-usb2.bin, sent over USB and
-# never installed): build before and after with the same SOURCE_DATE_EPOCH and
-# compare spl-mmc.img and u-boot-emmc.img before you write that line.
+# It is the date in boot-date next to this script, which changes with the
+# boot loader's content only (the patches, build.sh, the tools it runs, the
+# build container), not with README or USB-BOOT.md edits. After a change of
+# those files: tools/boot_dates.py new u-boot/boot-date. With --keep-date
+# when the binaries stay as they were (a comment), or when only the rescue
+# pair changed (CONFIG_AD5X_USB_RESCUE: spl-usb2.bin and u-boot-usb2.bin,
+# sent over USB and never installed): build before and after and compare
+# spl-mmc.img and u-boot-emmc.img first. tools/test_bootloader_epoch.py
+# fails while the files and the date don't fit.
 #
-# FLOOR: v1.3.0-rc5 and rc6 shipped 1797426040 (Dec 16 13:00:40 UTC), the
-# date of a README-only commit under the old rule (any commit to u-boot/).
-# The content rule alone gives an earlier date for the same binaries, which
-# would show every printer a needless boot loader update; the floor keeps
-# rc6's date until the content really changes.
-#
-# Without git (a source tarball) it prints the floor.
-#
-# usage: u-boot/epoch.sh  (from anywhere; the tree is the script's own)
-FLOOR=1797426040
+# usage: u-boot/epoch.sh  (from anywhere; the date is the script's own)
 here=$(cd "$(dirname "$0")" && pwd)
-t=$(git -C "$here" log -1 --format=%ct \
-	--invert-grep --grep='^Boot-loader: unchanged$' -- \
-	patches build.sh Containerfile \
-	tools/ad5x_spl_image.py tools/spl_stack.py tools/check_first_mib.py \
-	2>/dev/null) || t=
-case $t in
-'' | *[!0-9]*) t=0 ;;
-esac
-if [ "$t" -gt "$FLOOR" ]; then echo "$t"; else echo "$FLOOR"; fi
+t=$(sed -n 's/^date \([0-9]\{10\}\)$/\1/p' "$here/boot-date")
+[ -n "$t" ] || { echo "epoch.sh: no date in $here/boot-date" >&2; exit 1; }
+echo "$t"

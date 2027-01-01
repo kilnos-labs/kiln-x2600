@@ -1,0 +1,11 @@
+# The date in Kiln's boot loader (SPL and U-Boot). Printers offer a boot
+# loader update when it differs from theirs. After a change of the files
+# below: tools/boot_dates.py new u-boot/boot-date
+date 1797851105
+content 1995d1b4a80fe008b77241235b3a123315288018fc8bd5e37ff7b08fdd98a1ae
+path u-boot/patches
+path u-boot/build.sh
+path u-boot/Containerfile
+path u-boot/tools/ad5x_spl_image.py
+path u-boot/tools/spl_stack.py
+path u-boot/tools/check_first_mib.py

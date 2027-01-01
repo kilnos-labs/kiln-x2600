@@ -466,7 +466,7 @@ failed and it is not: don't power off, `--restore --yes`).
    says the file and `1`. Idle on the main OS, the smart plug reachable.
 
 2. **The candidate, on the SPL already on the printer.** The build puts
-   its date (`SOURCE_DATE_EPOCH`, the last commit to `u-boot/`) into the
+   its date (`SOURCE_DATE_EPOCH`, from `u-boot/boot-date`) into the
    SPL's banner, so a new build's `first-mib.img` is not step 3's and the
    script refuses it. Build with step 3's date:
 

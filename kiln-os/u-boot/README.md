@@ -99,7 +99,7 @@ few small reads (below, "What a normal start does more").
 | `patches/0060` | Creator 5: the host controller takes the X2600 match and is forced into host mode (`hnp-srp-disable`); netconsole puts `ad5x.net=off\|no-eth\|no-dhcp\|on` (after `usb start` also `:usb=ok\|failed:hubs=N:devs=M`) on the kernel's command line and skips DHCP without an Ethernet device. Bench (2026-12-14): 6 USB devices, an RTL8153 adapter bound, DHCP and ping from the prompt. Open question: the first DHCP after power-on, netconsole's, got no answer within its 10 s (`Rx: failed to receive: -5`, a bulk read with nothing in it); every DHCP after that, back to back with `usb reset` too, was answered. Suspected: a freshly linked port not forwarding yet (switch side), not proven |
 | `patches/0061` | the board code split by printer, U-Boot's vendor/common way: `board/flashforge/common/` what Flashforge's X2600 printers share (the start, the boot rules, the stop key, the touch hold, netconsole, the rescue), with hooks in `board.h` a printer may fill (`ff_board_ethaddr`: the AD5X's usershare `/MAC`; `ff_board_net_up`, `ff_board_net_cmd`: the Creator 5's `usb start`); `board/flashforge/ad5x/` and `board/flashforge/creator5/` each printer's own. `TARGET_CREATOR5` and `creator5_defconfig`; both defconfigs include `configs/flashforge-x2600.config`, both `.env` files `include/env/flashforge/x2600.env`, both device trees `flashforge-x2600.dtsi` (`creator5.dts` no longer includes `ad5x.dts`). `u-boot/creator5.config` is gone: `build.sh` builds `BOARD_defconfig`. The AD5X's device tree and environment are the same, the SPL is the same for both printers; the Creator 5 drops the AD5X's MAC driver (its MAC has no PHY) |
 | `patches/0062` | `disk: part_efi`: a primary GPT written for a larger eMMC (`last_usable_lba`, `alternate_lba` past the device) is read when `first_usable_lba` is on the device and every used entry starts at or after it and ends by the last LBA: `last_usable_lba` limited to the last LBA in memory, one warning ("GPT header written for a larger disk ..."). Only on `find_valid_gpt()`'s read of the primary header: `gpt verify`, `gpt repair` and the write paths stay strict, nothing is written. As the kernels' 6.6 0023 / 7.3 0092 (issue #68: an ST74IH board, 14942208 sectors, header 15065087); `ad5x-bootloader-install` looks for that warning text in the image it installs |
-| `patches/0063` | the rescue build (`CONFIG_AD5X_USB_RESCUE`, off by default; `build.sh` makes `spl-usb2.bin` and `u-boot-usb2.bin` with it): the pair a PC sends over USB, never installed. U-Boot proper runs `ums 0 mmc 0:0` (the whole eMMC, no partition lookup) instead of `ums 0 mmc 0`, which ends in "Invalid partition 1" with a good protective MBR and both GPT copies bad. The SPL prints what stopped the eMMC's setup and tries once more from the controller's reset and CMD0; CMD1 at most 2.5 s a try, so that the watchdog doesn't come first (`USB-BOOT.md`, "When no disk appears"). Without the option the code is the same after the preprocessor (`test_spl_emmc.py`) and the installed images are the same bytes, so the build date stays (`epoch.sh`, "Boot-loader: unchanged") |
+| `patches/0063` | the rescue build (`CONFIG_AD5X_USB_RESCUE`, off by default; `build.sh` makes `spl-usb2.bin` and `u-boot-usb2.bin` with it): the pair a PC sends over USB, never installed. U-Boot proper runs `ums 0 mmc 0:0` (the whole eMMC, no partition lookup) instead of `ums 0 mmc 0`, which ends in "Invalid partition 1" with a good protective MBR and both GPT copies bad. The SPL prints what stopped the eMMC's setup and tries once more from the controller's reset and CMD0; CMD1 at most 2.5 s a try, so that the watchdog doesn't come first (`USB-BOOT.md`, "When no disk appears"). Without the option the code is the same after the preprocessor (`test_spl_emmc.py`) and the installed images are the same bytes, so the build date stays (`boot-date`, `--keep-date`) |
 | `USB-BOOT.md` | starting the SPL from the boot ROM over J28 (phase 4): wiring, soft entry and K4, the cold-start test; the eMMC as a USB disk (`run-uboot`) |
 | `build.sh` | fetch v2026.10 (sha256-pinned), patch, build, check; `--container` for the laptop |
 | `Containerfile` | the builder's pinned Debian base + Debian's `gcc-mipsel-linux-gnu` |
@@ -152,14 +152,15 @@ with `CONFIG_AD5X_USB_RESCUE`, for `ad5x_usbboot.py run-uboot`),
 nothing here writes a device), `first-mib-plan.json` (what an installer
 may write for it, below) and `first-mib-uboot.img` (`first-mib.img` with
 `u-boot-emmc.img` at 0xA400, checked by `check_first_mib.py --uboot`;
-below, "U-Boot proper at 0xA400"). `SOURCE_DATE_EPOCH` comes from `epoch.sh`: the
-last commit to what goes into the binaries (patches, `build.sh`, the tools
-it runs, `Containerfile`; not the READMEs), at least rc6's date, so a build
-is reproducible and a docs edit offers no boot loader update. A change to
-the rescue pair only doesn't either: check that `spl-mmc.img` and
-`u-boot-emmc.img` are the same bytes before and after (same
-`SOURCE_DATE_EPOCH`) and put the line `Boot-loader: unchanged` in the
-commit message. The pair's banners say `2026.10-usb-rescue`, with the
+below, "U-Boot proper at 0xA400"). `SOURCE_DATE_EPOCH` is the
+date in `boot-date` (`epoch.sh` prints it), so a build is reproducible and
+a docs edit offers no boot loader update. After a change to what goes into
+the binaries (patches, `build.sh`, the tools it runs, `Containerfile`; not
+the READMEs) run `tools/boot_dates.py new u-boot/boot-date` and commit both
+together: Kiln's tests fail while the files and the date don't fit. A
+change to the rescue pair only gets no new date: check that `spl-mmc.img`
+and `u-boot-emmc.img` are the same bytes before and after (same
+`SOURCE_DATE_EPOCH`) and add `--keep-date`. The pair's banners say `2026.10-usb-rescue`, with the
 installed build's date.
 
 The build fails when: the SPL image exceeds what the boot ROM loads (48

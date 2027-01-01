@@ -1,6 +1,6 @@
 # kiln-x2600
 
-> **Not used by the build yet.** Until the switch is done, please keep sending pull requests to [kiln-os](https://github.com/kilnos-labs/kiln-os). The text below describes how it works after the switch. The automatic check for pull requests comes with it too.
+> **In use from the next Kiln OS test version on.** Changes that belong here go here now, not to kiln-os. The automatic check for pull requests described below starts with that version too.
 
 [Kiln OS](https://github.com/kilnos-labs/kiln-os) for the Ingenic X2600 and what Flashforge's printers with it (the AD5X, the Creator 5 and Creator 5 Pro) share: everything that only these printers need, in one place.
 
@@ -9,6 +9,8 @@
 - `meta-kiln-x2600/`: the processor: compiler settings, kernels, boot loader, chainload.
 - `meta-flashforge-x2600/`: what Flashforge's X2600 printers share: start-up, users, the recovery OS.
 - `kiln-os/`: their own Kiln OS files (boot loader, kernel patches, board files, bench tools), at the paths they have in kiln-os: `kiln-os/u-boot/` is `u-boot/` there. For example `kiln-os/kernel-ingenic66/patches/shared/`, `kiln-os/kernel-mainline/patches/shared/`, `kiln-os/buildroot/board/flashforge-x2600/`, `kiln-os/buildroot/platform/x2600/`, `kiln-os/tools/bench/`.
+- `docs/own-boot-loader.md`: the page on Kiln's own boot loader.
+- `CHANGELOG.md`: what people using the printer will notice. Its new lines go into the release notes.
 - `scripts/x2600-check.sh`: checks a smoke-test build of the processor layer.
 - `kas/`: the kas files from the time the layers were folders of kiln-yocto. The one a build uses is `kas/x2600.yml` in [kiln-yocto](https://github.com/kilnos-labs/kiln-yocto).
 

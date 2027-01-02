@@ -233,9 +233,9 @@ stock)
 	sync
 	# what else the installer saved there (the Creator 5's: slot B's stock)
 	# stays listed
-	( cd $B && { sha256sum rootfs.squashfs kernel.img
+	( cd $B && { sha256sum rootfs.squashfs kernel.img && {
 		grep -v -e ' [ *]rootfs\.squashfs$' -e ' [ *]kernel\.img$' SHA256SUMS 2>/dev/null || :
-	  } > SHA256SUMS.new && mv SHA256SUMS.new SHA256SUMS )
+	  }; } > SHA256SUMS.new && mv SHA256SUMS.new SHA256SUMS ) || die "stock backup check failed"
 	# (before slot A is cleared: after a power cut there nothing rebuilds it)
 	sync
 	[ "$(head -c $used $AROOT | sha256sum | cut -d' ' -f1)" = \

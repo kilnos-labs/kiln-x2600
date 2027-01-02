@@ -109,7 +109,7 @@ class Printer:
             self.w("stubs/" + n, t)
             os.chmod(self.j("stubs/" + n), 0o755)
         os.makedirs(self.j("etc/kiln"))
-        self.w("etc/kiln/device.json", '{"id": "%s"}\n' % name)
+        self.w("etc/kiln/device.json", '{\n  "id": "%s"\n}\n' % name)
         # what the installer leaves
         self.w("data/ad5x/install/state", RECORD + "state=flag-set\n" if name == "creator5" else "state=flag-set\n")
         self.w("data/ad5x/install/recovery.squashfs", RECOVERY)
